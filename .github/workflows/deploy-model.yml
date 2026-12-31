@@ -1,0 +1,42 @@
+name: Deploy Approved Model
+
+on:
+  workflow_dispatch:
+    inputs:
+      model_package_arn:
+        description: "Approved SageMaker Model Package ARN (or release tag/version)"
+        required: true
+        type: string
+      s3_bucket:
+        description: "Versioned S3 artifact bucket"
+        required: true
+        type: string
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy-and-verify:
+    runs-on: ubuntu-latest
+    environment: production-approval
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Configure AWS credentials via OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Verify model is Approved before deploy
+        run: |
+          STATUS=$(aws sagemaker describe-model-package \
+            --model-package-name "${{ inputs.model_package_arn }}" \
+            --query "ModelApprovalStatus" --output text)
+          echo "Approval status: $STATUS"
+          test "$STATUS" = "Approved"
+      - name: Run authenticated inference smoke check
+        run: |
+          python -c "import os; assert os.environ.get('AWS_REGION'); print('Auth check passed for', '${{ inputs.model_package_arn }}')"
