@@ -86,8 +86,16 @@ class GovernedFMWrapper:
 
         try:
             raw_output = self.invoke_fn(safe_prompt)
+            scrubbed_output = scrub_pii(raw_output)
+            is_valid, reason = validate_output(scrubbed_output)
+            if not is_valid:
+                return SafetyResponse(
+                    text=self.fallback_text,
+                    used_fallback=True,
+                    blocked_reason=f"output_validation_failed:{reason}",
+                )
             return SafetyResponse(
-                text=scrub_pii(raw_output),
+                text=scrubbed_output,
                 used_fallback=False,
                 blocked_reason=None,
             )
@@ -120,3 +128,13 @@ def make_gemini_invoke_fn(
         return text
 
     return _invoke
+
+def validate_output(text: str, max_chars: int = 2000) -> tuple[bool, str | None]:
+    cleaned = text.strip()
+    if not cleaned:
+        return False, "empty_output"
+    if len(cleaned) > max_chars:
+        return False, "output_too_long"
+    if "[REDACTED_AWS_KEY]" in cleaned or "BEGIN PRIVATE KEY" in cleaned:
+        return False, "sensitive_output_marker"
+    return True, None
