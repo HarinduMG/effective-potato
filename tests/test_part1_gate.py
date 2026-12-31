@@ -55,7 +55,11 @@ def test_fm_fixtures_non_empty_if_present() -> None:
     if not fixture_path.exists():
         pytest.skip("data/fm_test_cases.jsonl not added yet")
 
-    lines = [line.strip() for line in fixture_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    lines = [
+        line.strip()
+        for line in fixture_path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
     assert len(lines) >= 1
     for line in lines:
         obj = json.loads(line)
@@ -72,16 +76,28 @@ def test_train_and_gate_pass_and_shuffled_expect_fail(tmp_path: Path) -> None:
             str(script),
             "--version",
             "v1.0.0-test",
+            "--min-f1",
+            "0.55",
+            "--min-roc-auc",
+            "0.65",
             "--artifacts-dir",
             str(artifacts_dir),
         ],
+        cwd=REPO_ROOT,
         capture_output=True,
         text=True,
         check=False,
     )
-    assert ok_run.returncode == 0, ok_run.stderr
+    assert ok_run.returncode == 0, f"stdout:\n{ok_run.stdout}\nstderr:\n{ok_run.stderr}"
 
-    manifest = json.loads((artifacts_dir / "manifest.json").read_text(encoding="utf-8"))
+    manifest_path = artifacts_dir / "manifest.json"
+    assert manifest_path.exists(), (
+        f"manifest.json missing in {artifacts_dir}. "
+        f"Found: {[p.name for p in artifacts_dir.iterdir()] if artifacts_dir.exists() else 'no dir'}\n"
+        f"stdout:\n{ok_run.stdout}"
+    )
+
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     assert manifest["gate_passed"] is True
     assert "ID" in manifest["excluded_columns"]
 
@@ -94,8 +110,9 @@ def test_train_and_gate_pass_and_shuffled_expect_fail(tmp_path: Path) -> None:
             "--artifacts-dir",
             str(artifacts_dir),
         ],
+        cwd=REPO_ROOT,
         capture_output=True,
         text=True,
         check=False,
     )
-    assert fail_check.returncode == 0, fail_check.stderr
+    assert fail_check.returncode == 0, f"stdout:\n{fail_check.stdout}\nstderr:\n{fail_check.stderr}"
