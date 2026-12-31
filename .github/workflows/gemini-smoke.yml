@@ -11,7 +11,28 @@ jobs:
         with:
           python-version: "3.11"
       - run: python -m pip install -r requirements.txt
-      - env:
+      - name: Diagnose Gemini client & models
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          python - <<'EOF'
+          from google import genai
+
+          c = genai.Client()
+          models = [
+              m.name
+              for m in c.models.list()
+              if "generateContent" in (getattr(m, "supported_actions", None) or [])
+          ]
+          print("MODELS:", models[:10])
+          resp = c.models.generate_content(
+              model="gemini-2.5-flash",
+              contents="Reply with OK.",
+          )
+          print("TEXT:", resp.text)
+          EOF
+      - name: Run live Gemini smoke test
+        env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           RUN_LIVE_GEMINI: "1"
           PYTHONPATH: .
