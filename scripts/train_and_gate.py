@@ -34,7 +34,7 @@ def make_synthetic_fallback(n_rows: int = 800, seed: int = 42) -> tuple[pd.DataF
         + 0.08 * (current - 16.0)
         + rng.normal(0, 0.35, n_rows)
     )
-    target = (risk_score > 0.4).astype(int)
+    target = (risk_score > 0.0).astype(int)
 
     df = pd.DataFrame(
         {
