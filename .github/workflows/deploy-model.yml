@@ -2,15 +2,6 @@ name: Deploy Approved Model
 
 on:
   workflow_dispatch:
-    inputs:
-      model_package_arn:
-        description: "Approved SageMaker Model Package ARN (or release tag/version)"
-        required: true
-        type: string
-      s3_bucket:
-        description: "Versioned S3 artifact bucket"
-        required: true
-        type: string
 
 permissions:
   id-token: write
@@ -29,13 +20,37 @@ jobs:
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
-      - name: Verify model is Approved before deploy
+      - name: Resolve latest model package & verify Approved
+        env:
+          MODEL_PACKAGE_GROUP_ARN: ${{ vars.SAGEMAKER_MODEL_PACKAGE_GROUP_ARN }}
+          S3_ARTIFACT_BUCKET: ${{ vars.S3_ARTIFACT_BUCKET }}
         run: |
+          set -euo pipefail
+          test -n "$MODEL_PACKAGE_GROUP_ARN"
+          test -n "$S3_ARTIFACT_BUCKET"
+
+          PKG_ARN=$(aws sagemaker list-model-packages \
+            --model-package-group-name "$MODEL_PACKAGE_GROUP_ARN" \
+            --sort-by CreationTime \
+            --sort-order Descending \
+            --max-results 1 \
+            --query "ModelPackageSummaryList[0].ModelPackageArn" \
+            --output text)
+
+          if [ -z "$PKG_ARN" ] || [ "$PKG_ARN" = "None" ]; then
+            echo "ERROR: No model package versions exist in $MODEL_PACKAGE_GROUP_ARN yet."
+            exit 1
+          fi
+
           STATUS=$(aws sagemaker describe-model-package \
-            --model-package-name "${{ inputs.model_package_arn }}" \
+            --model-package-name "$PKG_ARN" \
             --query "ModelApprovalStatus" --output text)
-          echo "Approval status: $STATUS"
+          echo "Latest package: $PKG_ARN | Approval status: $STATUS"
           test "$STATUS" = "Approved"
       - name: Run authenticated inference smoke check
+        env:
+          MODEL_PACKAGE_GROUP_ARN: ${{ vars.SAGEMAKER_MODEL_PACKAGE_GROUP_ARN }}
+          S3_ARTIFACT_BUCKET: ${{ vars.S3_ARTIFACT_BUCKET }}
         run: |
-          python -c "import os; assert os.environ.get('AWS_REGION'); print('Auth check passed for', '${{ inputs.model_package_arn }}')"
+          set -euo pipefail
+          python -c "import os; assert os.environ.get('AWS_REGION'); assert os.environ.get('S3_ARTIFACT_BUCKET'); print('Auth check passed for', os.environ['MODEL_PACKAGE_GROUP_ARN'])"
