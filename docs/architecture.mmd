@@ -1,0 +1,21 @@
+flowchart TB
+    subgraph DataGate["1. Data & Training Gates"]
+        DATA["data/hybrid_elevator_telemetry.csv & DATA_PROVENANCE.md"]
+        SCRIPTS["scripts/build_hybrid_data.py, gate_model.py, train_and_gate.py (exit 2 on re-run)"]
+        REG["SageMaker Registry: elevator-maintenance-models (ap-south-1) v1"]
+        DATA --> SCRIPTS --> REG
+    end
+    subgraph ServePath["2. Inference & Fallback Path"]
+        REG --> EP["elevator-v1-endpoint (BLOCKED)"]
+        EP --> ERR["endpoint-retry-failure.json"]
+        REG -.-> ART["Fallback: Registry / S3 Artifacts + Checklist"]
+    end
+    subgraph FMBoundary["3. FM Safety Boundary (src/pii_scrubber.py)"]
+        IN["Prompt"] --> SCRUB_IN["scrub_pii"] --> INJECT{"detect_prompt_injection"}
+        INJECT -->|yes| FB1["Fallback: prompt_injection_detected"]
+        INJECT -->|no| INV["invoke_fn (gemini-3.1-flash-lite)"]
+        INV -->|error| FB2["Fallback: fm_invocation_error"]
+        INV --> SCRUB_OUT["scrub_pii"] --> VAL{"validate_output"}
+        VAL -->|fail| FB3["Fallback: output_validation_failed:*"]
+        VAL -->|pass| OUT["SafetyResponse (ok)"]
+    end
