@@ -39,30 +39,6 @@ Facilities managers and maintenance coordinators need early visibility into elev
 ├── pytest.ini
 ├── README.md
 └── requirements.txt
-
-flowchart TB
-    subgraph DataGate["1. Data & Training Gates"]
-        DATA["data/<br/>hybrid_elevator_telemetry.csv<br/>DATA_PROVENANCE.md"]
-        SCRIPTS["scripts/<br/>build_hybrid_data.py<br/>gate_model.py<br/>train_and_gate.py<br/>(exit code 2 on re-run)"]
-        REG["SageMaker Model Registry<br/>elevator-maintenance-models (ap-south-1)<br/>Package v1 (Approved)"]
-        DATA --> SCRIPTS --> REG
-    end
-
-    subgraph ServePath["2. Inference & Fallback Path"]
-        REG --> EP["elevator-v1-endpoint<br/>(BLOCKED)"]
-        EP -->|failure artifact| ERR["endpoint-retry-failure.json"]
-        REG -.->|fallback path| ART["Registry / S3 Artifacts<br/>+ Rule-Based Checklist"]
-    end
-
-    subgraph FMBoundary["3. FM Safety Boundary (src/pii_scrubber.py)"]
-        IN["Prompt + fm_test_cases.jsonl"] --> SCRUB_IN["scrub_pii()"]
-        SCRUB_IN --> INJECT{"detect_prompt_injection()"}
-        INJECT -->|blocked| FB_IN["Fallback SafetyResponse<br/>prompt_injection_detected"]
-        INJECT -->|clean| INV["invoke_fn()<br/>gemini-3.1-flash-lite (branch)<br/>main drift: fm_invocation_error"]
-        INV -->|exception| FB_ERR["Fallback SafetyResponse<br/>fm_invocation_error"]
-        INV --> SCRUB_OUT["scrub_pii()"]
-        SCRUB_OUT --> VAL{"validate_output()"}
-        VAL -->|fail| FB_VAL["Fallback SafetyResponse<br/>output_validation_failed:*"]
         VAL -->|pass| OUT["Governed Response<br/>used_fallback=False"]
     end
 
