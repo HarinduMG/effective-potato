@@ -36,6 +36,17 @@ Facilities managers and maintenance coordinators need early visibility into elev
 2. Enforce the evaluation gate (`scripts/train_and_gate.py` with `--min-f1` / `--min-roc-auc` and the `repair_within_7d` fallback warning when `target` is absent).
 3. Re-run `.github/workflows/deploy-model.yml` (`deploy-model.yml`) and verify the resulting registry/deployment status and artifact checksums.
 
+## Summary
+- Patched `scripts/train_and_gate.py` (`3b4f8b5`) to fall back to `repair_within_7d` with a stderr warning when `target` is absent.
+- Updated `README.md` with the current operational status and the Inference & Rollback Runbook (no active endpoint; registry/S3 fallback; `v1` re-approval, gate enforcement, and `deploy-model.yml` rollback steps).
+
+## Attached Evidence (`artifacts/`, gitignored)
+- `endpoint-retry-failure.json`
+- `gate-shuffled-fail.json`
+- `gate-strict-fail.log`
+- `train-v1.0.0.json`
+- `manifest.json` / `model.joblib` (if applicable)
+
 ## Repository Layout
 ```text
 .
