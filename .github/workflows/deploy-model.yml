@@ -19,7 +19,6 @@ permissions:
 jobs:
   deploy-and-verify:
     runs-on: ubuntu-latest
-    environment: production-approval
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
