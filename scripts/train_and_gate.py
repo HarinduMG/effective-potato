@@ -122,7 +122,7 @@ def main() -> int:
         n_estimators=120,
         max_depth=8,
         random_state=args.seed,
-        n_jobs=-1,
+        n_jobs=2,
     )
     clf.fit(X_train, y_train)
 
