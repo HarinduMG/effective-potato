@@ -27,7 +27,12 @@ jobs:
       - name: Run unit & gate failure tests
         run: PYTHONPATH=. python -m pytest -q
       - name: Train, evaluate, and gate candidate model
-        run: PYTHONPATH=. python scripts/train_and_gate.py
+        run: |
+       PYTHONPATH=. python scripts/train_and_gate.py \
+         --data data/hybrid_elevator_telemetry.csv \
+         --target-col repair_within_7d \
+         --model logreg \
+         --tune-threshold-cv
       - name: Enforce registration gate & write manifest
         run: |
           PYTHONPATH=. python scripts/gate_model.py \
