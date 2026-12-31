@@ -1,0 +1,18 @@
+name: Live Gemini Smoke (Manual)
+on:
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install -r requirements.txt
+      - env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          RUN_LIVE_GEMINI: "1"
+          PYTHONPATH: .
+        run: python -m pytest -k live_gemini -v
