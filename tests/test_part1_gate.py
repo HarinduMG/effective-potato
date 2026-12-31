@@ -1,15 +1,13 @@
 """Unit and gate-contract tests for Part 1."""
 
 from __future__ import annotations
-
+import os
 import json
 import subprocess
 import sys
 from pathlib import Path
-
 import pytest
-
-from src.pii_scrubber import GovernedFMWrapper, sanitize_log_payload, scrub_pii
+from src.pii_scrubber import GovernedFMWrapper, sanitize_log_payload, scrub_pii, make_gemini_invoke_fn
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
