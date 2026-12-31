@@ -105,6 +105,8 @@ def test_train_and_gate_pass_and_shuffled_expect_fail(tmp_path: Path) -> None:
         [
             sys.executable,
             str(script),
+            "--target-col",
+            "repair_within_7d",
             "--shuffled-labels",
             "--expect-fail",
             "--artifacts-dir",
