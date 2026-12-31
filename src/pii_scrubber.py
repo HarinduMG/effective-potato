@@ -99,7 +99,7 @@ class GovernedFMWrapper:
             )
 
 def make_gemini_invoke_fn(
-    model: str = "gemini-2.5-flash",
+    model: str = "gemini-3.1-flash-lite",
     api_key_env: str = "GEMINI_API_KEY",
 ) -> Callable[[str], str]:
     """Return an invoke_fn for GovernedFMWrapper backed by the Gemini API."""
