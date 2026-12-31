@@ -6,6 +6,10 @@ import re
 from dataclasses import dataclass
 from typing import Callable
 
+import os
+from typing import Callable
+from google import genai 
+
 EMAIL_RE = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 PHONE_RE = re.compile(r"(?<!\w)(?:\+?\d{1,3}[\s.-]?)?(?:\(?\d{2,4}\)?[\s.-]?)?\d{3}[\s.-]?\d{4}(?!\w)")
 SSN_LIKE_RE = re.compile(r"\b\d{3}-\d{2}-\d{4}\b")
@@ -93,3 +97,26 @@ class GovernedFMWrapper:
                 used_fallback=True,
                 blocked_reason="fm_invocation_error",
             )
+
+def make_gemini_invoke_fn(
+    model: str = "gemini-2.5-flash",
+    api_key_env: str = "GEMINI_API_KEY",
+) -> Callable[[str], str]:
+    """Return an invoke_fn for GovernedFMWrapper backed by the Gemini API."""
+    api_key = os.getenv(api_key_env)
+    if not api_key:
+        raise RuntimeError(f"Missing {api_key_env} environment variable.")
+
+    client = genai.Client(api_key=api_key)
+
+    def _invoke(safe_prompt: str) -> str:
+        response = client.models.generate_content(
+            model=model,
+            contents=safe_prompt,
+        )
+        text = getattr(response, "text", None)
+        if not text:
+            raise RuntimeError("Empty response from Gemini.")
+        return text
+
+    return _invoke
