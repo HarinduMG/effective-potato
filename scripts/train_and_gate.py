@@ -175,14 +175,22 @@ def main() -> int:
     args = parse_args()
     df, source_label = load_dataset(args.data, args.seed)
 
-    if args.target_col not in df.columns:
-        print(f"ERROR: target column '{args.target_col}' not found.", file=sys.stderr)
-        return 2
+    target_col = args.target_col
+    if target_col not in df.columns:
+        if args.target_col == "target" and "repair_within_7d" in df.columns:
+            print(
+                "WARN: target column 'target' not found; falling back to 'repair_within_7d'.",
+                file=sys.stderr,
+            )
+            target_col = "repair_within_7d"
+        else:
+            print(f"ERROR: target column '{args.target_col}' not found.", file=sys.stderr)
+            return 2
 
-    drop_cols = DEFAULT_DROP_COLS | set(args.drop_cols) | {args.target_col}
+    drop_cols = DEFAULT_DROP_COLS | set(args.drop_cols) | {args.target_col, target_col}
     feature_cols = [c for c in df.columns if c not in drop_cols]
     X = pd.get_dummies(df[feature_cols], drop_first=True)
-    y = df[args.target_col].astype(int).to_numpy()
+    y = df[target_col].astype(int).to_numpy()
 
     X_train, X_val, y_train, y_val = train_test_split(
         X,
