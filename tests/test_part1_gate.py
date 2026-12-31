@@ -116,3 +116,13 @@ def test_train_and_gate_pass_and_shuffled_expect_fail(tmp_path: Path) -> None:
         check=False,
     )
     assert fail_check.returncode == 0, f"stdout:\n{fail_check.stdout}\nstderr:\n{fail_check.stderr}"
+
+@pytest.mark.skipif(
+    not (os.getenv("RUN_LIVE_GEMINI") == "1" and os.getenv("GEMINI_API_KEY")),
+    reason="Live Gemini check is opt-in locally; skipped in zero-spend CI.",
+)
+def test_governed_fm_wrapper_live_gemini_smoke() -> None:
+    wrapper = GovernedFMWrapper(invoke_fn=make_gemini_invoke_fn())
+    res = wrapper.generate("Give a 1-sentence elevator maintenance summary.")
+    assert res.used_fallback is False
+    assert res.text
