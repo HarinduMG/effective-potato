@@ -26,7 +26,7 @@ jobs:
           ]
           print("MODELS:", models[:10])
           resp = c.models.generate_content(
-              model="gemini-2.5-flash",
+              model="gemini-3.1-flash-lite",
               contents="Reply with OK.",
           )
           print("TEXT:", resp.text)
