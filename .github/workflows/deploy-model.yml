@@ -1,3 +1,5 @@
+name: Deploy Approved Model
+
 on:
   workflow_dispatch:
 
