@@ -69,23 +69,25 @@ def test_train_and_gate_pass_and_shuffled_expect_fail(tmp_path: Path) -> None:
     artifacts_dir = tmp_path / "artifacts"
 
     ok_run = subprocess.run(
-        [
-            sys.executable,
-            str(script),
-            "--version",
-            "v1.0.0-test",
-            "--min-f1",
-            "0.55",
-            "--min-roc-auc",
-            "0.65",
-            "--artifacts-dir",
-            str(artifacts_dir),
-        ],
-        cwd=REPO_ROOT,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+            [
+                sys.executable,
+                str(script),
+                "--target-col",
+                "repair_within_7d",
+                "--version",
+                "v1.0.0-test",
+                "--min-f1",
+                "0.55",
+                "--min-roc-auc",
+                "0.65",
+                "--artifacts-dir",
+                str(artifacts_dir),
+            ],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
     assert ok_run.returncode == 0, f"stdout:\n{ok_run.stdout}\nstderr:\n{ok_run.stderr}"
 
     manifest_path = artifacts_dir / "manifest.json"
