@@ -34,7 +34,7 @@ jobs:
           fi
 
       - name: Run ML training and evaluation gate
-        run: python scripts/train_and_gate.py --version "v1.0.0" --min-f1 0.65}}"
+        run: python scripts/train_and_gate.py --version "v1.0.0" --min-f1 0.65
 
       - name: Verify failed-gate behavior (shuffled labels)
         run: python scripts/train_and_gate.py --expect-fail --shuffled-labels
